@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="robots" content="noindex">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <title>CGDC Door Check-in</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -26,51 +28,86 @@
   .pill .k { font-size: 12px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
   .ref { font-family: ui-monospace, Menlo, monospace; font-size: 14px; color: #8b949e; margin-top: 14px; word-break: break-all; }
   button.main { width: 100%; padding: 20px; font-size: 24px; font-weight: 800; border: none; border-radius: 16px; background: #2ea043; color: #fff; }
-  button.main:active { transform: scale(0.98); }
+  button.scanbtn { width: 100%; padding: 22px; font-size: 26px; font-weight: 800; border: none; border-radius: 16px; background: #1f6feb; color: #fff; margin-bottom: 14px; }
+  button.main:active, button.scanbtn:active { transform: scale(0.98); }
   .entry { display: flex; gap: 10px; margin-top: 8px; }
   input { flex: 1; padding: 16px 14px; font-size: 20px; border-radius: 14px; border: 1px solid #30363d; background: #161b22; color: #f0f3f6; text-transform: uppercase; }
   input::placeholder { text-transform: none; color: #6e7681; }
-  .entry button { padding: 16px 22px; font-size: 18px; font-weight: 700; border: none; border-radius: 14px; background: #1f6feb; color: #fff; }
+  .entry button { padding: 16px 22px; font-size: 18px; font-weight: 700; border: none; border-radius: 14px; background: #30363d; color: #fff; }
   .hint { color: #6e7681; font-size: 13px; text-align: center; margin-top: 14px; line-height: 1.5; }
   .spin { text-align: center; padding: 30px; color: #8b949e; font-size: 18px; }
+
+  /* camera overlay */
+  #cam { position: fixed; inset: 0; background: #000; display: none; z-index: 50; }
+  #cam.open { display: block; }
+  #cam video { width: 100%; height: 100%; object-fit: cover; }
+  .frame { position: absolute; top: 50%; left: 50%; width: min(70vw, 320px); aspect-ratio: 1; transform: translate(-50%, -50%); border: 3px solid rgba(255,255,255,0.85); border-radius: 24px; box-shadow: 0 0 0 100vmax rgba(0,0,0,0.45); }
+  .cambar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 12px; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .cambar button { flex: 1; padding: 18px; font-size: 20px; font-weight: 800; border: none; border-radius: 16px; color: #fff; }
+  #torchBtn { background: #30363d; }
+  #torchBtn.on { background: #d29922; color: #0d1117; }
+  #closeCam { background: #f85149; }
+  .camhint { position: absolute; top: calc(env(safe-area-inset-top) + 18px); left: 0; right: 0; text-align: center; color: #fff; font-size: 17px; font-weight: 700; text-shadow: 0 1px 6px #000; }
 </style>
 </head>
 <body>
   <div class="top">CGDC · Door Check-in</div>
+  <button class="scanbtn" id="scanBtn" onclick="openCam()">&#128247;&nbsp; SCAN TICKET</button>
   <div id="result"></div>
   <div class="entry">
     <input id="refbox" placeholder="Type booking ref…" autocomplete="off" autocapitalize="characters">
     <button onclick="manualLookup()">Find</button>
   </div>
-  <p class="hint">Scan the ticket QR with the phone camera —<br>it opens this page with the booking ready.</p>
+  <p class="hint">Scan stays in this page — no camera-app round trips.<br>Torch button for dark gates.</p>
 
+  <div id="cam">
+    <video id="video" playsinline muted></video>
+    <div class="frame"></div>
+    <div class="camhint">Point at the ticket QR</div>
+    <div class="cambar">
+      <button id="torchBtn" onclick="toggleTorch()">&#128294; TORCH</button>
+      <button id="closeCam" onclick="closeCam()">CANCEL</button>
+    </div>
+  </div>
+
+<script src="jsQR.js"></script>
 <script>
   var API = 'https://script.google.com/macros/s/AKfycbwHO6teUDxBiZnX2te6-KaBhAnXZtaIg0PaN3h3f2dRtf7AXUDvJFSfGbqvDvLG6sk7zQ/exec';
   var current = null;
   var seq = 0;
 
-  // JSONP: a plain <script> tag carries no Google cookies, so the request is
-  // anonymous on every phone no matter what accounts are signed in.
+  // ── JSONP transport (no Google cookies → works on any phone) ──
+  // First request after idle can be slow (Apps Script cold start), so each
+  // call gets a 20s budget and one automatic retry before declaring failure.
   function api(action, ref, done) {
-    var name = 'jsonp_' + (++seq);
-    var timer = setTimeout(function () {
-      cleanup();
-      fail({ message: 'No reply after 15s — check phone signal.' });
-    }, 15000);
-    function cleanup() {
-      clearTimeout(timer);
-      delete window[name];
-      var s = document.getElementById(name);
-      if (s) s.remove();
+    attempt(1);
+    function attempt(n) {
+      var name = 'jsonp_' + (++seq);
+      var timer = setTimeout(function () {
+        cleanup();
+        if (n === 1) { busy('Slow connection — retrying…'); attempt(2); }
+        else fail({ message: 'No reply — check phone signal.' });
+      }, 20000);
+      function cleanup() {
+        clearTimeout(timer);
+        delete window[name];
+        var s = document.getElementById(name);
+        if (s) s.remove();
+      }
+      window[name] = function (data) { cleanup(); done(data); };
+      var s = document.createElement('script');
+      s.id = name;
+      s.src = API + '?api=' + action + '&ref=' + encodeURIComponent(ref) + '&cb=' + name + '&t=' + Date.now();
+      s.onerror = function () {
+        cleanup();
+        if (n === 1) { busy('Connection hiccup — retrying…'); attempt(2); }
+        else fail({ message: 'Could not reach the booking sheet.' });
+      };
+      document.body.appendChild(s);
     }
-    window[name] = function (data) { cleanup(); done(data); };
-    var s = document.createElement('script');
-    s.id = name;
-    s.src = API + '?api=' + action + '&ref=' + encodeURIComponent(ref) + '&cb=' + name;
-    s.onerror = function () { cleanup(); fail({ message: 'Could not reach the booking sheet.' }); };
-    document.body.appendChild(s);
   }
 
+  // ── UI ──
   function el(html) { document.getElementById('result').innerHTML = html; }
   function esc(s) { return String(s || '').replace(/[&<>"]/g, function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 
@@ -132,6 +169,83 @@
   }
   document.getElementById('refbox').addEventListener('keydown', function(e){ if (e.key === 'Enter') manualLookup(); });
 
+  // ── In-page camera scanning (jsQR) ──
+  var stream = null, scanning = false, track = null;
+
+  function openCam() {
+    var cam = document.getElementById('cam');
+    cam.className = 'open';
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+    }).then(function (s) {
+      stream = s;
+      track = s.getVideoTracks()[0];
+      var v = document.getElementById('video');
+      v.srcObject = s;
+      v.play();
+      scanning = true;
+      var torchable = track.getCapabilities && track.getCapabilities().torch;
+      document.getElementById('torchBtn').style.display = torchable ? '' : 'none';
+      scanLoop();
+    }).catch(function (e) {
+      closeCam();
+      fail({ message: 'Camera blocked: ' + (e && e.message || e) + ' — allow camera access in browser settings, or type the ref below.' });
+    });
+  }
+
+  function scanLoop() {
+    if (!scanning) return;
+    var v = document.getElementById('video');
+    if (v.readyState >= 2) {
+      var canvas = document.createElement('canvas');
+      var size = Math.min(v.videoWidth, v.videoHeight);
+      canvas.width = canvas.height = 480;
+      var ctx = canvas.getContext('2d', { willReadFrequently: true });
+      // centre-crop to the framed square for speed and accuracy
+      ctx.drawImage(v, (v.videoWidth - size) / 2, (v.videoHeight - size) / 2, size, size, 0, 0, 480, 480);
+      var img = ctx.getImageData(0, 0, 480, 480);
+      var code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+      if (code && code.data) {
+        var ref = parseRef(code.data);
+        if (ref) {
+          if (navigator.vibrate) navigator.vibrate(80);
+          closeCam();
+          lookup(ref);
+          return;
+        }
+      }
+    }
+    requestAnimationFrame(scanLoop);
+  }
+
+  function parseRef(data) {
+    data = String(data).trim();
+    try {
+      if (data.indexOf('http') === 0) {
+        var u = new URL(data);
+        return (u.searchParams.get('ref') || '').trim() || null;
+      }
+    } catch (e) { /* not a URL — treat as bare ref */ }
+    return /^[A-Za-z0-9-]{3,}$/.test(data) ? data.toUpperCase() : null;
+  }
+
+  function toggleTorch() {
+    if (!track) return;
+    var btn = document.getElementById('torchBtn');
+    var on = btn.className !== 'on';
+    track.applyConstraints({ advanced: [{ torch: on }] }).then(function () {
+      btn.className = on ? 'on' : '';
+    }).catch(function () { btn.style.display = 'none'; });
+  }
+
+  function closeCam() {
+    scanning = false;
+    document.getElementById('cam').className = '';
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; track = null; }
+    document.getElementById('torchBtn').className = '';
+  }
+
+  // QR-opened link still works: ?ref=… pre-loads the booking
   var REF = new URLSearchParams(location.search).get('ref');
   if (REF) lookup(REF.trim());
 </script>
