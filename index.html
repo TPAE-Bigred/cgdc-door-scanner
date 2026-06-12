@@ -141,9 +141,19 @@
       el('<div class="card ok"><div class="state">✓ CHECKED IN ' + esc(c.arrived) + '</div>' + who(c) + '</div>');
       return;
     }
+    if (c.justCheckedOut) {
+      el('<div class="card ok"><div class="state">✓ CHECKED OUT ' + esc(c.departed) + '</div>' + who(c) + '</div>');
+      return;
+    }
+    if (c.departed) {
+      el('<div class="card neutral"><div class="state" style="color:#8b949e">← LEFT AT ' + esc(c.departed) + '</div>' + who(c) +
+         '<div class="meta" style="margin-top:8px">Arrived ' + esc(c.arrived) + ' · checked out ' + esc(c.departed) + '.</div></div>');
+      return;
+    }
     if (c.duplicate || c.arrived) {
       el('<div class="card dupe"><div class="state">⚠ ALREADY IN — ' + esc(c.arrived) + '</div>' + who(c) +
-         '<div class="meta" style="margin-top:12px;font-weight:700">This ticket was already used. Speak to the guest.</div></div>');
+         '<div class="meta" style="margin-top:12px;font-weight:700">Arriving guest? This ticket was already used — speak to them.</div>' +
+         '<div style="margin-top:14px"><button class="main" style="background:#30363d" onclick="checkOut()">CHECK OUT (LEAVING)</button></div></div>');
       return;
     }
     el('<div class="card neutral">' + who(c) +
@@ -162,6 +172,11 @@
     if (!current) return;
     busy('Checking in…');
     api('checkin', current.ref, render);
+  }
+  function checkOut() {
+    if (!current) return;
+    busy('Checking out…');
+    api('checkout', current.ref, render);
   }
   function manualLookup() {
     var v = document.getElementById('refbox').value.trim();
