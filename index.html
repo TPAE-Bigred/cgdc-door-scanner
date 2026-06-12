@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>CGDC Door Check-in</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, Roboto, Arial, sans-serif; background: #0d1117; color: #f0f3f6; min-height: 100vh; padding: 18px 16px 40px; }
+  .top { text-align: center; color: #8b949e; font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 14px; }
+  .card { border-radius: 18px; padding: 22px 20px; margin-bottom: 16px; }
+  .neutral { background: #161b22; border: 1px solid #30363d; }
+  .ok      { background: #0f2e1b; border: 2px solid #2ea043; }
+  .dupe    { background: #3a2c00; border: 2px solid #d29922; }
+  .bad     { background: #3a1518; border: 2px solid #f85149; }
+  .state { font-size: 30px; font-weight: 800; line-height: 1.15; margin-bottom: 6px; }
+  .ok   .state { color: #3fb950; }
+  .dupe .state { color: #e3b341; }
+  .bad  .state { color: #ff7b72; }
+  .name { font-size: 34px; font-weight: 800; margin: 10px 0 2px; }
+  .meta { font-size: 17px; color: #c9d1d9; margin-top: 2px; }
+  .bignums { display: flex; gap: 12px; margin-top: 16px; }
+  .pill { flex: 1; background: rgba(255,255,255,0.07); border-radius: 14px; padding: 12px 8px; text-align: center; }
+  .pill .v { font-size: 34px; font-weight: 800; }
+  .pill .k { font-size: 12px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+  .ref { font-family: ui-monospace, Menlo, monospace; font-size: 14px; color: #8b949e; margin-top: 14px; word-break: break-all; }
+  button.main { width: 100%; padding: 20px; font-size: 24px; font-weight: 800; border: none; border-radius: 16px; background: #2ea043; color: #fff; }
+  button.main:active { transform: scale(0.98); }
+  .entry { display: flex; gap: 10px; margin-top: 8px; }
+  input { flex: 1; padding: 16px 14px; font-size: 20px; border-radius: 14px; border: 1px solid #30363d; background: #161b22; color: #f0f3f6; text-transform: uppercase; }
+  input::placeholder { text-transform: none; color: #6e7681; }
+  .entry button { padding: 16px 22px; font-size: 18px; font-weight: 700; border: none; border-radius: 14px; background: #1f6feb; color: #fff; }
+  .hint { color: #6e7681; font-size: 13px; text-align: center; margin-top: 14px; line-height: 1.5; }
+  .spin { text-align: center; padding: 30px; color: #8b949e; font-size: 18px; }
+</style>
+</head>
+<body>
+  <div class="top">CGDC · Door Check-in</div>
+  <div id="result"></div>
+  <div class="entry">
+    <input id="refbox" placeholder="Type booking ref…" autocomplete="off" autocapitalize="characters">
+    <button onclick="manualLookup()">Find</button>
+  </div>
+  <p class="hint">Scan the ticket QR with the phone camera —<br>it opens this page with the booking ready.</p>
+
+<script>
+  var API = 'https://script.google.com/macros/s/AKfycbwHO6teUDxBiZnX2te6-KaBhAnXZtaIg0PaN3h3f2dRtf7AXUDvJFSfGbqvDvLG6sk7zQ/exec';
+  var current = null;
+  var seq = 0;
+
+  // JSONP: a plain <script> tag carries no Google cookies, so the request is
+  // anonymous on every phone no matter what accounts are signed in.
+  function api(action, ref, done) {
+    var name = 'jsonp_' + (++seq);
+    var timer = setTimeout(function () {
+      cleanup();
+      fail({ message: 'No reply after 15s — check phone signal.' });
+    }, 15000);
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[name];
+      var s = document.getElementById(name);
+      if (s) s.remove();
+    }
+    window[name] = function (data) { cleanup(); done(data); };
+    var s = document.createElement('script');
+    s.id = name;
+    s.src = API + '?api=' + action + '&ref=' + encodeURIComponent(ref) + '&cb=' + name;
+    s.onerror = function () { cleanup(); fail({ message: 'Could not reach the booking sheet.' }); };
+    document.body.appendChild(s);
+  }
+
+  function el(html) { document.getElementById('result').innerHTML = html; }
+  function esc(s) { return String(s || '').replace(/[&<>"]/g, function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  function pills(c) {
+    return '<div class="bignums">' +
+      '<div class="pill"><div class="v">' + esc(c.guests || '?') + '</div><div class="k">Guests</div></div>' +
+      '<div class="pill"><div class="v">' + esc(c.table || '–') + '</div><div class="k">Table</div></div>' +
+      '<div class="pill"><div class="v">' + esc(c.row || '–') + '</div><div class="k">Section</div></div>' +
+      '</div>';
+  }
+  function who(c) {
+    return '<div class="name">' + esc(c.name) + '</div>' +
+      '<div class="meta">' + esc(c.night) + (c.date ? ' · ' + esc(c.date) : '') + '</div>' +
+      pills(c) + '<div class="ref">' + esc(c.ref) + '</div>';
+  }
+
+  function render(c) {
+    current = c;
+    if (c.error && !c.found) { fail({ message: c.error }); return; }
+    if (!c.found) {
+      el('<div class="card bad"><div class="state">✕ NOT FOUND</div>' +
+         '<div class="meta">No booking matches “' + esc(c.ref) + '”.</div>' +
+         '<div class="meta" style="margin-top:8px">Check the ref and try again, or use the printed list.</div></div>');
+      return;
+    }
+    if (c.error) {
+      el('<div class="card bad"><div class="state">⚠ SHEET PROBLEM</div><div class="meta">' + esc(c.error) + '</div></div>');
+      return;
+    }
+    if (c.justCheckedIn) {
+      el('<div class="card ok"><div class="state">✓ CHECKED IN ' + esc(c.arrived) + '</div>' + who(c) + '</div>');
+      return;
+    }
+    if (c.duplicate || c.arrived) {
+      el('<div class="card dupe"><div class="state">⚠ ALREADY IN — ' + esc(c.arrived) + '</div>' + who(c) +
+         '<div class="meta" style="margin-top:12px;font-weight:700">This ticket was already used. Speak to the guest.</div></div>');
+      return;
+    }
+    el('<div class="card neutral">' + who(c) +
+       '<div style="margin-top:18px"><button class="main" onclick="checkIn()">CHECK IN ' +
+       (c.guests ? esc(c.guests) + ' GUEST' + (c.guests === '1' ? '' : 'S') : '') + '</button></div></div>');
+  }
+
+  function busy(msg) { el('<div class="card neutral spin">' + msg + '</div>'); }
+  function fail(e) { el('<div class="card bad"><div class="state">⚠ NO CONNECTION</div><div class="meta">' + esc(e && e.message || e) + '</div><div class="meta" style="margin-top:8px">Try again — or fall back to the printed list.</div></div>'); }
+
+  function lookup(ref) {
+    busy('Looking up ' + esc(ref) + '…');
+    api('lookup', ref, render);
+  }
+  function checkIn() {
+    if (!current) return;
+    busy('Checking in…');
+    api('checkin', current.ref, render);
+  }
+  function manualLookup() {
+    var v = document.getElementById('refbox').value.trim();
+    if (v) lookup(v);
+  }
+  document.getElementById('refbox').addEventListener('keydown', function(e){ if (e.key === 'Enter') manualLookup(); });
+
+  var REF = new URLSearchParams(location.search).get('ref');
+  if (REF) lookup(REF.trim());
+</script>
+</body>
+</html>
