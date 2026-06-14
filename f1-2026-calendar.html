@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>2026 Formula 1 Season Calendar</title>
+<style>
+@page { size: A4 landscape; margin: 7mm; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 283mm; height: 194mm;
+  overflow: hidden;
+  background: #0b0b14;
+  color: #fff;
+  font-family: 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+}
+.page { width: 283mm; height: 194mm; display: flex; flex-direction: column; }
+
+/* ── Header ── */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 2mm; border-bottom: 0.6mm solid #e10600;
+  margin-bottom: 2mm; flex-shrink: 0;
+}
+.htitle { font-size: 5.8mm; font-weight: 900; letter-spacing: 2mm; text-transform: uppercase; }
+.htitle .r { color: #e10600; }
+.hmeta { text-align: right; }
+.hstat { font-size: 2.2mm; color: #555; letter-spacing: 0.8mm; text-transform: uppercase; line-height: 1.6; }
+.hstat b { color: #888; }
+
+/* ── Grid ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 1.3mm;
+  flex: 1; min-height: 0;
+}
+
+/* center last row of 6 in 8-col grid */
+.card:nth-child(17) { grid-column: 2; }
+
+/* ── Card ── */
+.card {
+  background: #111121;
+  border: 0.25mm solid #1c1c2e;
+  border-radius: 1.2mm;
+  display: flex; flex-direction: column;
+  align-items: stretch;
+  padding: 1.2mm 1mm 1mm;
+  position: relative; overflow: hidden;
+}
+.card::after {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 0.5mm;
+  background: #e10600;
+}
+.card.spr::after { background: linear-gradient(90deg, #e10600 0%, #ff7700 100%); }
+
+/* card top row */
+.ctop { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1mm; }
+.rnum { font-size: 1.8mm; font-weight: 700; color: #e10600; line-height: 1; letter-spacing: 0.1mm; }
+.sbadge {
+  background: #e57000; color: #000;
+  font-size: 1mm; font-weight: 900;
+  padding: 0.2mm 0.6mm; border-radius: 0.3mm;
+  letter-spacing: 0.1mm; line-height: 1.4;
+}
+
+/* SVG area */
+.tsvg {
+  flex: 1; min-height: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 1mm;
+}
+.tsvg svg { width: 100%; height: 100%; overflow: visible; }
+
+/* card bottom text */
+.cinfo { text-align: center; padding-top: 1mm; }
+.gpname { font-size: 2mm; font-weight: 700; text-transform: uppercase; line-height: 1.15; color: #fff; letter-spacing: 0.05mm; }
+.venue { font-size: 1.6mm; color: #777; line-height: 1.3; }
+.dates { font-size: 1.7mm; font-weight: 700; color: #e10600; line-height: 1.4; }
+.flag { font-size: 3.2mm; line-height: 1.3; }
+
+@media print {
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <div class="htitle">FORMULA <span class="r">1</span>&thinsp;&thinsp;·&thinsp;&thinsp;2026 SEASON CALENDAR</div>
+  <div class="hmeta">
+    <div class="hstat"><b>22</b> GRANDS PRIX &nbsp;·&nbsp; <b>6</b> SPRINT WEEKENDS</div>
+    <div class="hstat" style="color:#333;">Bahrain &amp; Saudi Arabia rounds cancelled</div>
+  </div>
+</header>
+
+<div class="grid">
+
+<!-- ══ R01 AUSTRALIA ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;01</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M18,6 L74,6 Q88,6 90,18 L90,42 Q90,56 75,59 L42,59 Q26,59 16,50 L13,38 L13,20 Q13,6 18,6 Z"
+        stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- chicane on back straight hint -->
+      <path d="M52,59 L50,54 L46,57 L42,59" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇦🇺</div>
+    <div class="gpname">Australian GP</div>
+    <div class="venue">Melbourne</div>
+    <div class="dates">6–8 Mar</div>
+  </div>
+</div>
+
+<!-- ══ R02 CHINA (Sprint) ══ -->
+<div class="card spr">
+  <div class="ctop"><span class="rnum">RD&thinsp;02</span><span class="sbadge">SPRINT</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- long back straight + hairpin right -->
+      <path d="M48,10 L88,10 Q96,10 96,20 L96,50 Q96,58 86,58 L65,58 Q55,58 53,50 L53,44 L48,44"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- snail spiral left -->
+      <path d="M48,10 L10,10 Q4,10 4,18 L4,35 Q4,50 18,52 L34,52 Q48,52 48,44 L48,37 Q48,29 38,28 L28,28 Q20,28 20,36 L20,42 Q20,48 28,50"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇨🇳</div>
+    <div class="gpname">Chinese GP</div>
+    <div class="venue">Shanghai</div>
+    <div class="dates">13–15 Mar</div>
+  </div>
+</div>
+
+<!-- ══ R03 JAPAN ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;03</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Suzuka figure-8: top loop -->
+      <path d="M50,31 C50,31 52,10 65,8 C78,6 90,14 90,25 C90,36 80,40 68,38 C58,36 50,31 50,31"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- bottom loop -->
+      <path d="M50,31 C50,31 46,52 33,54 C20,56 10,47 10,36 C10,25 20,21 32,24 C44,27 50,31 50,31"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Degner + hairpin section -->
+      <path d="M90,25 L94,25 Q98,25 98,32 L98,46 Q98,55 90,57 L78,57 L68,55"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- bridge crossover (mask one leg) -->
+      <line x1="44" y1="27" x2="56" y2="35" stroke="#0b0b14" stroke-width="8"/>
+      <line x1="44" y1="35" x2="56" y2="27" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇯🇵</div>
+    <div class="gpname">Japanese GP</div>
+    <div class="venue">Suzuka</div>
+    <div class="dates">27–29 Mar</div>
+  </div>
+</div>
+
+<!-- ══ R04 MIAMI (Sprint) ══ -->
+<div class="card spr">
+  <div class="ctop"><span class="rnum">RD&thinsp;04</span><span class="sbadge">SPRINT</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M14,50 L14,28 Q13,16 22,10 L38,6 Q55,3 70,8 L82,16 Q90,23 88,35 L82,44 Q76,52 64,52 L50,52 L48,57 L38,59 Q26,60 20,55 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M64,52 L66,43 Q68,36 76,36" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇺🇸</div>
+    <div class="gpname">Miami GP</div>
+    <div class="venue">Miami Gardens</div>
+    <div class="dates">1–3 May</div>
+  </div>
+</div>
+
+<!-- ══ R05 CANADA (Sprint) ══ -->
+<div class="card spr">
+  <div class="ctop"><span class="rnum">RD&thinsp;05</span><span class="sbadge">SPRINT</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Gilles Villeneuve: island, two long parallels, hairpin at far end -->
+      <path d="M22,12 L75,12 Q88,12 88,24 L88,40 Q88,54 75,56 L22,56 Q10,56 10,46 L10,22 Q10,12 22,12 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Wall of Champions chicane hint at bottom -->
+      <path d="M22,56 L22,50 Q20,45 24,42 L28,42 Q32,42 32,46 L32,56" stroke="#0b0b14" stroke-width="7"/>
+      <path d="M22,56 L22,50 Q20,45 24,42 Q28,40 32,44 L32,56" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇨🇦</div>
+    <div class="gpname">Canadian GP</div>
+    <div class="venue">Montréal</div>
+    <div class="dates">22–24 May</div>
+  </div>
+</div>
+
+<!-- ══ R06 MONACO ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;06</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Monaco: iconic tight layout — Casino up top, Loews hairpin, tunnel, Swimming Pool -->
+      <path d="M10,54 L10,46 Q10,36 18,30 L26,25 L30,16 L38,8 Q44,4 54,6 L64,10 Q72,14 70,24 L62,30 Q54,34 48,40 L46,50 Q44,58 52,61 L65,61 L76,56 Q84,50 84,42 L84,30 L88,22 Q89,14 82,10"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇲🇨</div>
+    <div class="gpname">Monaco GP</div>
+    <div class="venue">Monte Carlo</div>
+    <div class="dates">5–7 Jun</div>
+  </div>
+</div>
+
+<!-- ══ R07 SPAIN ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;07</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Barcelona: main straight, T1 hairpin, sweeping S1/S2, tight infield -->
+      <path d="M16,50 L16,24 Q16,10 28,8 L65,7 Q80,7 85,17 L88,28 Q90,38 84,46 L76,54 Q66,60 52,60 L32,60 Q18,60 16,54 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- T5/T6 chicane hint -->
+      <path d="M28,7 L28,14 Q25,18 28,22 L32,22" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇪🇸</div>
+    <div class="gpname">Spanish GP</div>
+    <div class="venue">Barcelona</div>
+    <div class="dates">12–14 Jun</div>
+  </div>
+</div>
+
+<!-- ══ R08 AUSTRIA ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;08</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Red Bull Ring: compact, 3 sectors, steep uphill -->
+      <path d="M38,58 L18,44 Q8,34 10,22 L16,13 Q22,6 34,6 L58,8 Q72,10 80,22 L84,34 Q88,46 80,54 L70,60 Q58,64 48,60 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- T3 infield hairpin -->
+      <path d="M58,8 L62,14 Q68,22 64,28 L56,30 Q48,30 46,24" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇦🇹</div>
+    <div class="gpname">Austrian GP</div>
+    <div class="venue">Spielberg</div>
+    <div class="dates">26–28 Jun</div>
+  </div>
+</div>
+
+<!-- ══ R09 GREAT BRITAIN (Sprint) ══ -->
+<div class="card spr">
+  <div class="ctop"><span class="rnum">RD&thinsp;09</span><span class="sbadge">SPRINT</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Silverstone: wing-shaped, fast sweeping corners -->
+      <path d="M50,6 L68,6 Q80,6 84,16 L88,28 Q92,40 86,50 L78,58 L60,62 L44,60 L28,55 Q16,48 10,38 L7,26 Q5,14 14,10 L28,6 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Copse/Maggots hint -->
+      <path d="M50,6 L47,14 Q43,22 47,26 L52,24" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇬🇧</div>
+    <div class="gpname">British GP</div>
+    <div class="venue">Silverstone</div>
+    <div class="dates">3–5 Jul</div>
+  </div>
+</div>
+
+<!-- ══ R10 BELGIUM ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;10</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Spa: long L-shaped circuit, Eau Rouge kink, Kemmel straight, Bus Stop -->
+      <path d="M10,50 L10,34 Q10,22 20,17 L26,13 Q32,6 42,6 L88,6 Q96,6 96,14 L96,22 Q96,30 88,32 L70,32 Q60,32 56,42 L52,52 Q48,60 38,62 L24,62 Q12,62 10,55 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Eau Rouge / Raidillon -->
+      <path d="M26,13 L22,20 Q20,26 26,28 L34,28" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇧🇪</div>
+    <div class="gpname">Belgian GP</div>
+    <div class="venue">Spa-Franc.</div>
+    <div class="dates">17–19 Jul</div>
+  </div>
+</div>
+
+<!-- ══ R11 HUNGARY ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;11</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Hungaroring: tight, twisty, stadium feel -->
+      <path d="M18,54 L18,40 Q18,30 26,25 L36,22 Q44,19 44,12 Q44,6 52,6 L66,8 Q78,10 82,20 L82,30 Q82,40 72,42 L58,44 Q50,44 46,52 L44,60 Q40,66 32,64 L22,60 Q18,58 18,54 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇭🇺</div>
+    <div class="gpname">Hungarian GP</div>
+    <div class="venue">Budapest</div>
+    <div class="dates">24–26 Jul</div>
+  </div>
+</div>
+
+<!-- ══ R12 NETHERLANDS (Sprint) ══ -->
+<div class="card spr">
+  <div class="ctop"><span class="rnum">RD&thinsp;12</span><span class="sbadge">SPRINT</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Zandvoort: compact, narrow, banked Tarzan + Hugenholtz -->
+      <path d="M32,8 L65,8 Q80,8 82,20 L82,34 Q82,44 72,48 L60,52 Q52,56 52,62 Q52,66 44,64 L34,62 Q22,58 20,48 L16,36 Q13,24 20,15 Q26,8 32,8 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Banked Tarzan hint -->
+      <path d="M82,20 L88,18" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇳🇱</div>
+    <div class="gpname">Dutch GP</div>
+    <div class="venue">Zandvoort</div>
+    <div class="dates">21–23 Aug</div>
+  </div>
+</div>
+
+<!-- ══ R13 ITALY ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;13</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Monza: near-oval, two chicanes -->
+      <path d="M20,6 L80,6 Q92,6 92,18 L92,46 Q92,58 80,60 L20,60 Q8,60 8,48 L8,18 Q8,6 20,6 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Variante del Rettifilo (T1 chicane) -->
+      <path d="M58,6 L60,12 Q64,17 60,21 L56,22" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Variante Ascari -->
+      <path d="M58,60 L56,54 Q52,49 56,45 L60,44" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇮🇹</div>
+    <div class="gpname">Italian GP</div>
+    <div class="venue">Monza</div>
+    <div class="dates">4–6 Sep</div>
+  </div>
+</div>
+
+<!-- ══ R14 MADRID ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;14</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Madrid IFEMA street circuit (new 2026) -->
+      <path d="M10,54 L10,18 Q10,8 22,8 L54,8 L54,14 L48,18 L54,24 L54,32 Q54,40 64,42 L82,42 Q92,42 92,52 L92,58 L58,58 L56,50 L44,50 L42,58 L10,58 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇪🇸</div>
+    <div class="gpname">Madrid GP</div>
+    <div class="venue">Madrid</div>
+    <div class="dates">11–13 Sep</div>
+  </div>
+</div>
+
+<!-- ══ R15 AZERBAIJAN ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;15</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Baku: long main straight, tight castle section -->
+      <path d="M8,56 L8,48 Q8,26 18,20 L24,16 Q28,6 40,4 L56,4 Q70,4 72,12 L70,22 Q68,28 58,28 L50,28 Q44,28 42,34 L42,44 L90,44 Q97,44 97,52 L97,60 L8,60 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇦🇿</div>
+    <div class="gpname">Azerbaijan GP</div>
+    <div class="venue">Baku</div>
+    <div class="dates">25–27 Sep</div>
+  </div>
+</div>
+
+<!-- ══ R16 SINGAPORE (Sprint) ══ -->
+<div class="card spr">
+  <div class="ctop"><span class="rnum">RD&thinsp;16</span><span class="sbadge">SPRINT</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Marina Bay: complex street circuit around the bay -->
+      <path d="M10,54 L10,34 Q10,22 18,17 L24,13 L24,6 L52,6 L54,14 L60,12 L62,6 L82,6 Q90,6 90,14 L90,26 Q90,36 80,38 L64,38 Q56,38 53,46 L50,56 Q48,62 40,62 L26,62 Q14,62 10,58 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇸🇬</div>
+    <div class="gpname">Singapore GP</div>
+    <div class="venue">Marina Bay</div>
+    <div class="dates">9–11 Oct</div>
+  </div>
+</div>
+
+<!-- ══ R17 USA ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;17</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- COTA: T1 crest uphill, S-curves, stadium section -->
+      <path d="M15,55 L15,38 Q14,26 22,20 L30,14 L35,6 L56,8 Q68,10 72,22 L74,32 Q74,42 64,46 L54,48 Q46,48 42,56 L40,62 Q38,66 30,64 L20,59 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- Stadium / back section -->
+      <path d="M74,32 L87,30 Q94,28 94,36 L94,50 Q94,60 82,62 L64,62 L63,54 L55,54 L54,62 L42,62"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇺🇸</div>
+    <div class="gpname">US GP</div>
+    <div class="venue">Austin, Texas</div>
+    <div class="dates">23–25 Oct</div>
+  </div>
+</div>
+
+<!-- ══ R18 MEXICO ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;18</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Hermanos Rodriguez: esses, Foro Sol stadium, peraltada removed -->
+      <path d="M18,54 L18,22 Q18,10 28,8 L64,8 Q78,8 82,18 L82,28 Q82,40 70,42 L56,42 Q46,42 44,50 L42,58 Q40,64 32,64 L24,62 Q18,58 18,54 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Foro Sol stadium section (oval-ish exterior) -->
+      <path d="M64,8 L68,14 Q74,22 70,30 L62,34 L56,34" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇲🇽</div>
+    <div class="gpname">Mexico City GP</div>
+    <div class="venue">Mexico City</div>
+    <div class="dates">30 Oct–1 Nov</div>
+  </div>
+</div>
+
+<!-- ══ R19 BRAZIL ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;19</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Interlagos: anti-clockwise, Senna S, long back descent -->
+      <path d="M56,6 L72,6 Q84,6 86,18 L86,36 Q86,52 70,56 L54,58 Q42,60 34,52 L24,46 Q14,38 14,28 L14,20 Q14,8 26,6 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Senna S / inner section -->
+      <path d="M56,6 L52,12 Q48,18 52,24 L58,28 Q66,34 60,42 L54,50 Q50,56 56,58"
+        stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M56,6 L52,12 Q48,18 52,24 L58,28 Q66,34 60,42 L54,50"
+        stroke="#0b0b14" stroke-width="7"/>
+      <path d="M56,6 L52,12 Q48,18 52,24 L58,28 Q66,34 60,42 L54,50"
+        stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇧🇷</div>
+    <div class="gpname">Brazilian GP</div>
+    <div class="venue">São Paulo</div>
+    <div class="dates">6–8 Nov</div>
+  </div>
+</div>
+
+<!-- ══ R20 LAS VEGAS ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;20</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Las Vegas Strip circuit: long straights, 90° corners -->
+      <!-- Strip (main long straight) vertical left side -->
+      <path d="M22,58 L22,8 Q22,4 28,4 L32,4 Q36,4 36,8 L36,20 L46,20 Q52,20 52,26 L52,36 Q52,42 46,42 L36,42 L36,58 Q36,62 30,62 L24,62 Q20,62 20,58 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- Top section connector -->
+      <path d="M36,8 L64,8 Q70,8 70,14 L70,20 L52,20"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- Right parallel and bottom return -->
+      <path d="M70,14 L80,14 Q86,14 86,20 L86,42 Q86,50 80,52 L70,52 L70,42 L78,42 Q80,42 80,38 L80,28 L70,28"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M70,52 L46,52 Q40,52 40,46 L40,42"
+        stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇺🇸</div>
+    <div class="gpname">Las Vegas GP</div>
+    <div class="venue">Las Vegas</div>
+    <div class="dates">19–21 Nov</div>
+  </div>
+</div>
+
+<!-- ══ R21 QATAR ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;21</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Lusail: flowing, high-speed, sweeping desert circuit -->
+      <path d="M14,50 L12,34 Q10,20 20,12 L32,6 Q44,2 58,4 L72,8 Q84,12 90,24 L92,36 Q92,50 82,56 L68,62 L48,63 Q30,62 20,56 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- flowing infield section -->
+      <path d="M52,4 L54,12 Q58,20 52,26 L42,28 Q34,28 32,36 L32,48 Q32,58 42,62"
+        stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M52,4 L54,12 Q58,20 52,26 L42,28 Q34,28 32,36 L32,48 Q32,58 42,62"
+        stroke="#0b0b14" stroke-width="7"/>
+      <path d="M52,4 L54,12 Q58,20 52,26 L42,28 Q34,28 32,36 L32,48 Q32,58 42,62"
+        stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇶🇦</div>
+    <div class="gpname">Qatar GP</div>
+    <div class="venue">Lusail</div>
+    <div class="dates">27–29 Nov</div>
+  </div>
+</div>
+
+<!-- ══ R22 ABU DHABI ══ -->
+<div class="card">
+  <div class="ctop"><span class="rnum">RD&thinsp;22</span></div>
+  <div class="tsvg">
+    <svg viewBox="0 0 100 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Yas Marina: long straight, marina complex, hotel crossover -->
+      <path d="M14,40 L14,24 Q14,10 26,8 L72,8 Q86,8 88,18 L88,28 Q88,40 78,42 L64,42 L62,34 L58,42 L44,42 Q36,42 34,48 L32,56 Q28,62 20,62 L14,58 Z"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- Marina / inner figure-8 section -->
+      <path d="M44,42 L42,52 Q40,60 48,63 L62,64 Q72,64 74,56 L74,48 Q74,42 64,42"
+        stroke="#fff" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="cinfo">
+    <div class="flag">🇦🇪</div>
+    <div class="gpname">Abu Dhabi GP</div>
+    <div class="venue">Yas Marina</div>
+    <div class="dates">4–6 Dec</div>
+  </div>
+</div>
+
+</div><!-- /grid -->
+</div><!-- /page -->
+</body>
+</html>
