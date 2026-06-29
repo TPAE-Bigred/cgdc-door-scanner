@@ -3,7 +3,7 @@
 // The Apps Script API is never cached: list/sync/check-in calls always hit the
 // network (and only run when there IS signal — at the house and back home).
 
-var CACHE = 'cgdc-scanner-v2';
+var CACHE = 'cgdc-scanner-v3';
 var ASSETS = ['./', './index.html', './jsQR.js'];
 
 self.addEventListener('install', function (e) {
