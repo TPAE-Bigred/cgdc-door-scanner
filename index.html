@@ -216,8 +216,9 @@
 
     if (c.justCheckedIn) {
       var nowIn = arrivedOf(c);
-      var head = nowIn >= party ? ('✓ ALL IN — ' + nowIn + ' of ' + party)
-                                : ('✓ ' + (c.checkedInNow || '') + ' IN — ' + nowIn + ' of ' + party);
+      var at = c.arrivedTime ? ' at ' + esc(c.arrivedTime) : '';
+      var head = nowIn >= party ? ('✓ ALL IN — ' + nowIn + ' of ' + party + at)
+                                : ('✓ ' + (c.checkedInNow || '') + ' IN' + at + ' — ' + nowIn + ' of ' + party);
       el('<div class="card ok"><div class="state">' + head + '</div>' + who(c) + '</div>');
       return;
     }
@@ -231,7 +232,7 @@
       return;
     }
     if (remaining <= 0) {   // whole party already in
-      el('<div class="card dupe"><div class="state">⚠ ALREADY IN — all ' + party + '</div>' + who(c) +
+      el('<div class="card dupe"><div class="state">⚠ ALREADY IN — all ' + party + (c.arrivedTime ? ' (since ' + esc(c.arrivedTime) + ')' : '') + '</div>' + who(c) +
          '<div class="meta" style="margin-top:12px;font-weight:700">This booking is fully checked in. Speak to the guest if someone else is arriving on it.</div>' +
          '<div style="margin-top:14px"><button class="main" style="background:#30363d" onclick="checkOut()">CHECK OUT (LEAVING)</button></div></div>');
       return;
@@ -239,7 +240,7 @@
     // some or none in, with seats still to arrive — show the stepper (defaults to remaining)
     stepN = remaining; stepMax = remaining;
     var progress = inCount > 0
-      ? '<div class="state" style="color:#e3b341;font-size:22px">' + inCount + ' of ' + party + ' already in</div>' : '';
+      ? '<div class="state" style="color:#e3b341;font-size:22px">' + inCount + ' of ' + party + ' already in' + (c.arrivedTime ? ' (' + esc(c.arrivedTime) + ')' : '') + '</div>' : '';
     el('<div class="card neutral">' + progress + who(c) +
        '<div class="stepper">' +
          '<button class="stepbtn" id="stepMinus" onclick="stepDec()">–</button>' +
@@ -331,11 +332,12 @@
   }
   function copyCard(c) { var o = {}; for (var k in c) o[k] = c[k]; o.found = true; return o; }
   function nowHHmm() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function nowDot() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2); }
   function queueEntry(ref) {
     for (var i = 0; i < QUEUE.length; i++) { if (QUEUE[i].ref === ref) return QUEUE[i]; }
-    var q = { ref: ref, arrivedCount: null, departed: '' }; QUEUE.push(q); return q;
+    var q = { ref: ref, arrivedCount: null, arrivedTime: '', departed: '' }; QUEUE.push(q); return q;
   }
-  function queueSetCount(ref, count) { queueEntry(ref).arrivedCount = count; }
+  function queueSetArrival(ref, count, time) { var q = queueEntry(ref); q.arrivedCount = count; if (time) q.arrivedTime = time; }
   function queueSet(ref, field, val) { queueEntry(ref)[field] = val; }
 
   function localLookup(ref) {
@@ -353,8 +355,9 @@
     var party = partySize(card), inCount = arrivedOf(card), remaining = party - inCount;
     if (remaining <= 0) { var d = copyCard(card); d.duplicate = true; render(d); return; }
     var add = parseInt(n, 10); if (isNaN(add) || add < 1) add = remaining; if (add > remaining) add = remaining;
+    if (!card.arrivedTime) card.arrivedTime = nowDot();
     card.arrivedCount = inCount + add;
-    queueSetCount(ref, card.arrivedCount);
+    queueSetArrival(ref, card.arrivedCount, card.arrivedTime);
     saveOffline();
     var r = copyCard(card); r.justCheckedIn = true; r.checkedInNow = add; render(r); renderStatus();
   }
@@ -397,7 +400,7 @@
     busy('Updating sheet… 0/' + total);
     (function next() {
       if (ci >= chunks.length) { finishSync(totals); return; }
-      var data = JSON.stringify(chunks[ci].map(function (q) { return [q.ref, (q.arrivedCount != null ? q.arrivedCount : ''), q.departed || '']; }));
+      var data = JSON.stringify(chunks[ci].map(function (q) { return [q.ref, (q.arrivedCount != null ? q.arrivedCount : ''), q.arrivedTime || '', q.departed || '']; }));
       jsonp({ api: 'sync', data: data }, function (res) {
         if (!res || !res.ok) { fail({ message: (res && res.error) || 'Sync failed — try again with better signal. Nothing was lost.' }); return; }
         totals.written += res.written || 0; totals.skipped += res.skipped || 0;
