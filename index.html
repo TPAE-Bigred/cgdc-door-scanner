@@ -23,12 +23,21 @@
   .ok   .state { color: #3fb950; }
   .dupe .state { color: #e3b341; }
   .bad  .state { color: #ff7b72; }
-  .name { font-size: 34px; font-weight: 800; margin: 10px 0 2px; }
+  .name { font-size: 34px; font-weight: 800; margin: 10px 0 2px; line-height: 1.1; }
+  .dateline { font-size: 34px; font-weight: 800; color: #f0f3f6; margin: 2px 0 12px; line-height: 1.1; }
   .meta { font-size: 17px; color: #c9d1d9; margin-top: 2px; }
-  .bignums { display: flex; gap: 12px; margin-top: 16px; }
-  .pill { flex: 1; background: rgba(255,255,255,0.07); border-radius: 14px; padding: 12px 8px; text-align: center; }
-  .pill .v { font-size: 34px; font-weight: 800; }
-  .pill .k { font-size: 12px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+  .tableline { font-size: 30px; font-weight: 800; margin: 6px 0; line-height: 1.15; word-break: break-word; }
+  .tableline .lbl { display: block; font-size: 12px; font-weight: 700; color: #8b949e; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px; }
+  .subline { font-size: 15px; color: #8b949e; margin-top: 10px; }
+  .subline .r { font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+  /* partial-arrival stepper */
+  .stepper { display: flex; align-items: stretch; gap: 12px; margin-top: 18px; }
+  .stepbtn { width: 64px; flex: 0 0 auto; font-size: 34px; font-weight: 800; border: none; border-radius: 16px; background: #30363d; color: #fff; }
+  .stepbtn:active { transform: scale(0.96); }
+  .stepbtn:disabled { opacity: 0.35; }
+  .stepval { flex: 1; background: rgba(255,255,255,0.07); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px; }
+  .stepval .n { font-size: 40px; font-weight: 800; line-height: 1; }
+  .stepval .k { font-size: 12px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 3px; }
   .ref { font-family: ui-monospace, Menlo, monospace; font-size: 14px; color: #8b949e; margin-top: 14px; word-break: break-all; }
   button.main { width: 100%; padding: 20px; font-size: 24px; font-weight: 800; border: none; border-radius: 16px; background: #2ea043; color: #fff; }
   button.scanbtn { width: 100%; padding: 22px; font-size: 26px; font-weight: 800; border: none; border-radius: 16px; background: #1f6feb; color: #fff; margin-bottom: 14px; }
@@ -163,18 +172,32 @@
   function busy(msg) { el('<div class="card neutral spin">' + msg + '</div>'); }
   function fail(e) { el('<div class="card bad"><div class="state">⚠ NO CONNECTION</div><div class="meta">' + esc(e && e.message || e) + '</div><div class="meta" style="margin-top:8px">Try again — or fall back to the printed list.</div></div>'); }
 
-  function pills(c) {
-    return '<div class="bignums">' +
-      '<div class="pill"><div class="v">' + esc(c.guests || '?') + '</div><div class="k">Guests</div></div>' +
-      '<div class="pill"><div class="v">' + esc(c.table || '–') + '</div><div class="k">Table</div></div>' +
-      '<div class="pill"><div class="v">' + esc(c.row || '–') + '</div><div class="k">Section</div></div>' +
-      '</div>';
-  }
+  function partySize(c) { var n = parseInt(c.guests, 10); return (isNaN(n) || n < 1) ? 1 : n; }
+  function arrivedOf(c) { var n = parseInt(c.arrivedCount, 10); return isNaN(n) ? 0 : n; }
+
   function who(c) {
     return '<div class="name">' + esc(c.name) + '</div>' +
-      '<div class="meta">' + esc(c.night) + (c.date ? ' · ' + esc(c.date) : '') + '</div>' +
-      pills(c) + '<div class="ref">' + esc(c.ref) + '</div>';
+      '<div class="dateline">' + esc(c.night) + (c.date ? ', ' + esc(c.date) : '') + '</div>' +
+      '<div class="tableline"><span class="lbl">Table</span>' + esc(c.table || '–') + '</div>' +
+      '<div class="subline">Section ' + esc(c.row || '–') + ' · party of ' + partySize(c) +
+        ' · <span class="r">' + esc(c.ref) + '</span></div>';
   }
+
+  // ── partial-arrival stepper ──
+  var stepN = 1, stepMax = 1;
+  function syncStepBtns() {
+    var m = document.getElementById('stepMinus'), p = document.getElementById('stepPlus');
+    if (m) m.disabled = stepN <= 1;
+    if (p) p.disabled = stepN >= stepMax;
+  }
+  function setStep(v) {
+    stepN = Math.max(1, Math.min(stepMax, v));
+    var n = document.getElementById('stepN'); if (n) n.textContent = stepN;
+    var ci = document.getElementById('ciN'); if (ci) ci.textContent = stepN;
+    syncStepBtns();
+  }
+  function stepDec() { setStep(stepN - 1); }
+  function stepInc() { setStep(stepN + 1); }
 
   function render(c) {
     current = c;
@@ -189,8 +212,13 @@
       el('<div class="card bad"><div class="state">⚠ SHEET PROBLEM</div><div class="meta">' + esc(c.error) + '</div></div>');
       return;
     }
+    var party = partySize(c), inCount = arrivedOf(c), remaining = party - inCount;
+
     if (c.justCheckedIn) {
-      el('<div class="card ok"><div class="state">✓ CHECKED IN ' + esc(c.arrived) + '</div>' + who(c) + '</div>');
+      var nowIn = arrivedOf(c);
+      var head = nowIn >= party ? ('✓ ALL IN — ' + nowIn + ' of ' + party)
+                                : ('✓ ' + (c.checkedInNow || '') + ' IN — ' + nowIn + ' of ' + party);
+      el('<div class="card ok"><div class="state">' + head + '</div>' + who(c) + '</div>');
       return;
     }
     if (c.justCheckedOut) {
@@ -199,18 +227,28 @@
     }
     if (c.departed) {
       el('<div class="card neutral"><div class="state" style="color:#8b949e">← LEFT AT ' + esc(c.departed) + '</div>' + who(c) +
-         '<div class="meta" style="margin-top:8px">Arrived ' + esc(c.arrived) + ' · checked out ' + esc(c.departed) + '.</div></div>');
+         '<div class="meta" style="margin-top:8px">Checked out ' + esc(c.departed) + '.</div></div>');
       return;
     }
-    if (c.duplicate || c.arrived) {
-      el('<div class="card dupe"><div class="state">⚠ ALREADY IN — ' + esc(c.arrived) + '</div>' + who(c) +
-         '<div class="meta" style="margin-top:12px;font-weight:700">Arriving guest? This ticket was already used — speak to them.</div>' +
+    if (remaining <= 0) {   // whole party already in
+      el('<div class="card dupe"><div class="state">⚠ ALREADY IN — all ' + party + '</div>' + who(c) +
+         '<div class="meta" style="margin-top:12px;font-weight:700">This booking is fully checked in. Speak to the guest if someone else is arriving on it.</div>' +
          '<div style="margin-top:14px"><button class="main" style="background:#30363d" onclick="checkOut()">CHECK OUT (LEAVING)</button></div></div>');
       return;
     }
-    el('<div class="card neutral">' + who(c) +
-       '<div style="margin-top:18px"><button class="main" onclick="checkIn()">CHECK IN ' +
-       (c.guests ? esc(c.guests) + ' GUEST' + (c.guests === '1' ? '' : 'S') : '') + '</button></div></div>');
+    // some or none in, with seats still to arrive — show the stepper (defaults to remaining)
+    stepN = remaining; stepMax = remaining;
+    var progress = inCount > 0
+      ? '<div class="state" style="color:#e3b341;font-size:22px">' + inCount + ' of ' + party + ' already in</div>' : '';
+    el('<div class="card neutral">' + progress + who(c) +
+       '<div class="stepper">' +
+         '<button class="stepbtn" id="stepMinus" onclick="stepDec()">–</button>' +
+         '<div class="stepval"><div class="n" id="stepN">' + stepN + '</div><div class="k">checking in</div></div>' +
+         '<button class="stepbtn" id="stepPlus" onclick="stepInc()">+</button>' +
+       '</div>' +
+       '<div style="margin-top:14px"><button class="main" onclick="checkIn()">CHECK IN <span id="ciN">' + stepN + '</span></button></div>' +
+       '</div>');
+    syncStepBtns();
   }
 
   // ── Mode + status bar ──
@@ -261,9 +299,10 @@
   }
   function checkIn() {
     if (!current) return;
-    if (mode === 'offline') { localCheckIn(); return; }
+    var n = stepN || 1;
+    if (mode === 'offline') { localCheckIn(n); return; }
     busy('Checking in…');
-    api('checkin', current.ref, render);
+    jsonp({ api: 'checkin', ref: current.ref, n: n }, render);
   }
   function checkOut() {
     if (!current) return;
@@ -292,12 +331,12 @@
   }
   function copyCard(c) { var o = {}; for (var k in c) o[k] = c[k]; o.found = true; return o; }
   function nowHHmm() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-  function queueSet(ref, field, val) {
-    var q = null;
-    for (var i = 0; i < QUEUE.length; i++) { if (QUEUE[i].ref === ref) { q = QUEUE[i]; break; } }
-    if (!q) { q = { ref: ref, arrived: '', departed: '' }; QUEUE.push(q); }
-    q[field] = val;
+  function queueEntry(ref) {
+    for (var i = 0; i < QUEUE.length; i++) { if (QUEUE[i].ref === ref) return QUEUE[i]; }
+    var q = { ref: ref, arrivedCount: null, departed: '' }; QUEUE.push(q); return q;
   }
+  function queueSetCount(ref, count) { queueEntry(ref).arrivedCount = count; }
+  function queueSet(ref, field, val) { queueEntry(ref)[field] = val; }
 
   function localLookup(ref) {
     ref = String(ref || '').trim().toUpperCase();
@@ -306,23 +345,25 @@
     if (!card) { render({ found: false, ref: ref }); return; }
     render(copyCard(card));
   }
-  function localCheckIn() {
+  function localCheckIn(n) {
     var ref = String(current.ref || '').toUpperCase();
     var card = DB && DB.byRef[ref];
     if (!card) { fail({ message: 'Not in the offline list.' }); return; }
     if (!card.hasArrivedCol) { var c = copyCard(card); c.error = 'No “Arrived” column on tab “' + card.tab + '”.'; render(c); return; }
-    if (card.arrived) { var d = copyCard(card); d.duplicate = true; render(d); return; }
-    card.arrived = nowHHmm();
-    queueSet(ref, 'arrived', card.arrived);
+    var party = partySize(card), inCount = arrivedOf(card), remaining = party - inCount;
+    if (remaining <= 0) { var d = copyCard(card); d.duplicate = true; render(d); return; }
+    var add = parseInt(n, 10); if (isNaN(add) || add < 1) add = remaining; if (add > remaining) add = remaining;
+    card.arrivedCount = inCount + add;
+    queueSetCount(ref, card.arrivedCount);
     saveOffline();
-    var r = copyCard(card); r.justCheckedIn = true; render(r); renderStatus();
+    var r = copyCard(card); r.justCheckedIn = true; r.checkedInNow = add; render(r); renderStatus();
   }
   function localCheckOut() {
     var ref = String(current.ref || '').toUpperCase();
     var card = DB && DB.byRef[ref];
     if (!card) { fail({ message: 'Not in the offline list.' }); return; }
     if (!card.hasDepartedCol) { var c = copyCard(card); c.error = 'No “Departed” column on tab “' + card.tab + '”.'; render(c); return; }
-    if (!card.arrived) { var e = copyCard(card); e.error = 'Not checked in yet — check the guest in first.'; render(e); return; }
+    if (arrivedOf(card) < 1) { var e = copyCard(card); e.error = 'Not checked in yet — check the guest in first.'; render(e); return; }
     if (card.departed) { var d = copyCard(card); d.duplicate = true; render(d); return; }
     card.departed = nowHHmm();
     queueSet(ref, 'departed', card.departed);
@@ -356,7 +397,7 @@
     busy('Updating sheet… 0/' + total);
     (function next() {
       if (ci >= chunks.length) { finishSync(totals); return; }
-      var data = JSON.stringify(chunks[ci].map(function (q) { return [q.ref, q.arrived || '', q.departed || '']; }));
+      var data = JSON.stringify(chunks[ci].map(function (q) { return [q.ref, (q.arrivedCount != null ? q.arrivedCount : ''), q.departed || '']; }));
       jsonp({ api: 'sync', data: data }, function (res) {
         if (!res || !res.ok) { fail({ message: (res && res.error) || 'Sync failed — try again with better signal. Nothing was lost.' }); return; }
         totals.written += res.written || 0; totals.skipped += res.skipped || 0;
@@ -371,7 +412,7 @@
     QUEUE = [];           // all chunks returned ok — clear the queue
     saveOffline();
     var extra = '';
-    if (t.skipped)  extra += '<div class="meta" style="margin-top:6px">' + t.skipped + ' already had a time in the sheet — left untouched.</div>';
+    if (t.skipped)  extra += '<div class="meta" style="margin-top:6px">' + t.skipped + ' already checked out in the sheet — left untouched.</div>';
     if (t.notFound) extra += '<div class="meta" style="margin-top:6px">' + t.notFound + ' ref(s) not found in the sheet.</div>';
     if (t.noCol)    extra += '<div class="meta" style="margin-top:6px">' + t.noCol + ' couldn’t be written — missing Arrived/Departed column.</div>';
     el('<div class="card ok"><div class="state">✓ SHEET UPDATED</div>' +
