@@ -173,7 +173,8 @@
   function fail(e) { el('<div class="card bad"><div class="state">⚠ NO CONNECTION</div><div class="meta">' + esc(e && e.message || e) + '</div><div class="meta" style="margin-top:8px">Try again — or fall back to the printed list.</div></div>'); }
 
   function partySize(c) { var n = parseInt(c.guests, 10); return (isNaN(n) || n < 1) ? 1 : n; }
-  function arrivedOf(c) { var n = parseInt(c.arrivedCount, 10); return isNaN(n) ? 0 : n; }
+  function sumParens(v) { v = String(v || ''); var s = 0, m, re = /\((\d+)\)/g, f = false; while ((m = re.exec(v)) !== null) { s += parseInt(m[1], 10); f = true; } return f ? s : 0; }
+  function arrivedOf(c) { var n = parseInt(c.arrivedCount, 10); if (!isNaN(n)) return n; return sumParens(c.arrivedLog); }
 
   function who(c) {
     return '<div class="name">' + esc(c.name) + '</div>' +
@@ -198,6 +199,7 @@
   }
   function stepDec() { setStep(stepN - 1); }
   function stepInc() { setStep(stepN + 1); }
+  function logLine(c) { return c.arrivedLog ? '<div class="meta" style="margin-top:8px">Arrivals: ' + esc(c.arrivedLog) + '</div>' : ''; }
 
   function render(c) {
     current = c;
@@ -216,10 +218,10 @@
 
     if (c.justCheckedIn) {
       var nowIn = arrivedOf(c);
-      var at = c.arrivedTime ? ' at ' + esc(c.arrivedTime) : '';
+      var at = c.eventTime ? ' at ' + esc(c.eventTime) : '';
       var head = nowIn >= party ? ('✓ ALL IN — ' + nowIn + ' of ' + party + at)
                                 : ('✓ ' + (c.checkedInNow || '') + ' IN' + at + ' — ' + nowIn + ' of ' + party);
-      el('<div class="card ok"><div class="state">' + head + '</div>' + who(c) + '</div>');
+      el('<div class="card ok"><div class="state">' + head + '</div>' + who(c) + logLine(c) + '</div>');
       return;
     }
     if (c.justCheckedOut) {
@@ -234,6 +236,7 @@
     if (remaining <= 0) {   // whole party already in
       el('<div class="card dupe"><div class="state">⚠ ALREADY IN — all ' + party + (c.arrivedTime ? ' (since ' + esc(c.arrivedTime) + ')' : '') + '</div>' + who(c) +
          '<div class="meta" style="margin-top:12px;font-weight:700">This booking is fully checked in. Speak to the guest if someone else is arriving on it.</div>' +
+         logLine(c) +
          '<div style="margin-top:14px"><button class="main" style="background:#30363d" onclick="checkOut()">CHECK OUT (LEAVING)</button></div></div>');
       return;
     }
@@ -241,7 +244,7 @@
     stepN = remaining; stepMax = remaining;
     var progress = inCount > 0
       ? '<div class="state" style="color:#e3b341;font-size:22px">' + inCount + ' of ' + party + ' already in' + (c.arrivedTime ? ' (' + esc(c.arrivedTime) + ')' : '') + '</div>' : '';
-    el('<div class="card neutral">' + progress + who(c) +
+    el('<div class="card neutral">' + progress + who(c) + logLine(c) +
        '<div class="stepper">' +
          '<button class="stepbtn" id="stepMinus" onclick="stepDec()">–</button>' +
          '<div class="stepval"><div class="n" id="stepN">' + stepN + '</div><div class="k">checking in</div></div>' +
@@ -335,9 +338,9 @@
   function nowDot() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2); }
   function queueEntry(ref) {
     for (var i = 0; i < QUEUE.length; i++) { if (QUEUE[i].ref === ref) return QUEUE[i]; }
-    var q = { ref: ref, arrivedCount: null, arrivedTime: '', departed: '' }; QUEUE.push(q); return q;
+    var q = { ref: ref, arrivedLog: '', departed: '' }; QUEUE.push(q); return q;
   }
-  function queueSetArrival(ref, count, time) { var q = queueEntry(ref); q.arrivedCount = count; if (time) q.arrivedTime = time; }
+  function queueSetLog(ref, log) { queueEntry(ref).arrivedLog = log; }
   function queueSet(ref, field, val) { queueEntry(ref)[field] = val; }
 
   function localLookup(ref) {
@@ -355,11 +358,14 @@
     var party = partySize(card), inCount = arrivedOf(card), remaining = party - inCount;
     if (remaining <= 0) { var d = copyCard(card); d.duplicate = true; render(d); return; }
     var add = parseInt(n, 10); if (isNaN(add) || add < 1) add = remaining; if (add > remaining) add = remaining;
-    if (!card.arrivedTime) card.arrivedTime = nowDot();
+    var t = nowDot();
+    var entry = t + ' (' + add + ')';
+    card.arrivedLog = card.arrivedLog ? card.arrivedLog + ', ' + entry : entry;
     card.arrivedCount = inCount + add;
-    queueSetArrival(ref, card.arrivedCount, card.arrivedTime);
+    if (!card.arrivedTime) card.arrivedTime = t;
+    queueSetLog(ref, card.arrivedLog);
     saveOffline();
-    var r = copyCard(card); r.justCheckedIn = true; r.checkedInNow = add; render(r); renderStatus();
+    var r = copyCard(card); r.justCheckedIn = true; r.checkedInNow = add; r.eventTime = t; render(r); renderStatus();
   }
   function localCheckOut() {
     var ref = String(current.ref || '').toUpperCase();
@@ -400,7 +406,7 @@
     busy('Updating sheet… 0/' + total);
     (function next() {
       if (ci >= chunks.length) { finishSync(totals); return; }
-      var data = JSON.stringify(chunks[ci].map(function (q) { return [q.ref, (q.arrivedCount != null ? q.arrivedCount : ''), q.arrivedTime || '', q.departed || '']; }));
+      var data = JSON.stringify(chunks[ci].map(function (q) { return [q.ref, q.arrivedLog || '', q.departed || '']; }));
       jsonp({ api: 'sync', data: data }, function (res) {
         if (!res || !res.ok) { fail({ message: (res && res.error) || 'Sync failed — try again with better signal. Nothing was lost.' }); return; }
         totals.written += res.written || 0; totals.skipped += res.skipped || 0;
