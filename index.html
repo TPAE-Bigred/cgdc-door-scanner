@@ -23,6 +23,7 @@
   .ok   .state { color: #3fb950; }
   .dupe .state { color: #e3b341; }
   .bad  .state { color: #ff7b72; }
+  .cashbar { background: #e3b341; color: #1d1d1f; font-weight: 800; font-size: 22px; text-align: center; padding: 12px 10px; border-radius: 12px; margin-bottom: 14px; letter-spacing: 0.02em; }
   .name { font-size: 34px; font-weight: 800; margin: 10px 0 2px; line-height: 1.1; }
   .dateline { font-size: 34px; font-weight: 800; color: #f0f3f6; margin: 2px 0 12px; line-height: 1.1; }
   .meta { font-size: 17px; color: #c9d1d9; margin-top: 2px; }
@@ -176,8 +177,12 @@
   function sumParens(v) { v = String(v || ''); var s = 0, m, re = /\((\d+)\)/g, f = false; while ((m = re.exec(v)) !== null) { s += parseInt(m[1], 10); f = true; } return f ? s : 0; }
   function arrivedOf(c) { var n = parseInt(c.arrivedCount, 10); if (!isNaN(n)) return n; return sumParens(c.arrivedLog); }
 
+  function cashBanner(c) {
+    return c.cashOwed ? '<div class="cashbar">💷 CASH TO COLLECT' + (c.amountDue ? ' — ' + esc(c.amountDue) : '') + '</div>' : '';
+  }
   function who(c) {
-    return '<div class="name">' + esc(c.name) + '</div>' +
+    return cashBanner(c) +
+      '<div class="name">' + esc(c.name) + '</div>' +
       '<div class="dateline">' + esc(c.night) + (c.date ? ', ' + esc(c.date) : '') + '</div>' +
       '<div class="tableline"><span class="lbl">Table</span>' + esc(c.table || '–') + '</div>' +
       '<div class="subline">Section ' + esc(c.row || '–') + ' · party of ' + partySize(c) +
